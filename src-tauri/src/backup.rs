@@ -1,3 +1,4 @@
+use crate::command_guard::{check_aliyun_upload_path, check_aliyun_url, check_backup_zip_path, extract_backup};
 use crate::error::Error;
 use crate::APP;
 use dirs::config_dir;
@@ -106,7 +107,7 @@ pub async fn webdav(
             zip_file.write_all(&data)?;
             let mut zip_file = std::fs::File::open(&zip_path)?;
             let mut zip = ZipArchive::new(&mut zip_file)?;
-            zip.extract(&config_dir_path)?;
+            extract_backup(&mut zip, &config_dir_path)?;
             Ok("".to_string())
         }
         "put" => {
@@ -185,6 +186,7 @@ pub async fn webdav(
 
 #[tauri::command(async)]
 pub async fn local(operate: &str, path: String) -> Result<String, Error> {
+    let path = check_backup_zip_path(&path).map_err(|e| Error::Error(e.into()))?;
     match operate {
         "put" => {
             let config_dir_path = active_config_dir_for_put()?;
@@ -228,7 +230,7 @@ pub async fn local(operate: &str, path: String) -> Result<String, Error> {
 
             let mut zip_file = std::fs::File::open(&path)?;
             let mut zip = ZipArchive::new(&mut zip_file)?;
-            zip.extract(config_dir_path)?;
+            extract_backup(&mut zip, &config_dir_path)?;
             Ok("".to_string())
         }
         _ => {
@@ -243,15 +245,18 @@ pub async fn local(operate: &str, path: String) -> Result<String, Error> {
 pub async fn aliyun(operate: &str, path: String, url: String) -> Result<String, Error> {
     match operate {
         "put" => {
+            let url = check_aliyun_url(&url).map_err(|e| Error::Error(e.into()))?;
+            let path = check_aliyun_upload_path(&path, &primary_config_dir()?).map_err(|e| Error::Error(e.into()))?;
             let _ = reqwest::Client::new()
-                .put(&url)
+                .put(url)
                 .body(std::fs::read(&path)?)
                 .send()
                 .await?;
             Ok("".to_string())
         }
         "get" => {
-            let res = reqwest::Client::new().get(&url).send().await?;
+            let url = check_aliyun_url(&url).map_err(|e| Error::Error(e.into()))?;
+            let res = reqwest::Client::new().get(url).send().await?;
             let data = res.bytes().await?;
             let config_dir_path = restore_extract_dir()?;
             let zip_path = config_dir_path.join("archive.zip");
@@ -260,7 +265,7 @@ pub async fn aliyun(operate: &str, path: String, url: String) -> Result<String, 
             zip_file.write_all(&data)?;
             let mut zip_file = std::fs::File::open(&zip_path)?;
             let mut zip = ZipArchive::new(&mut zip_file)?;
-            zip.extract(config_dir_path)?;
+            extract_backup(&mut zip, &config_dir_path)?;
             Ok("".to_string())
         }
         _ => {

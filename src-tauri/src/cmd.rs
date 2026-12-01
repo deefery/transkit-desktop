@@ -214,16 +214,28 @@ pub fn run_binary(
 
     let config_path = dirs::config_dir().unwrap();
     let config_path = config_path.join(APP.get().unwrap().config().tauri.bundle.identifier.clone());
+    crate::command_guard::check_plugin_ids(&plugin_type, &plugin_name).map_err(|e| Error::Error(e.into()))?;
     let config_path = config_path.join("plugins");
-    let config_path = config_path.join(plugin_type);
-    let plugin_path = config_path.join(plugin_name);
+    let config_path = config_path.join(&plugin_type);
+    let plugin_path = config_path.join(&plugin_name);
+    if !plugin_path.is_dir() {
+        return Err(Error::Error(format!("Plugin not installed: {plugin_type}/{plugin_name}").into()));
+    }
 
+    // Start the program directly (no `cmd /c`), so arguments are never parsed by a shell.
     #[cfg(target_os = "windows")]
-    let mut cmd = Command::new("cmd");
-    #[cfg(target_os = "windows")]
-    let cmd = cmd.creation_flags(0x08000000);
-    #[cfg(target_os = "windows")]
-    let cmd = cmd.args(["/c", &cmd_name]);
+    let mut cmd = {
+        let program = crate::command_guard::resolve_program(
+            &cmd_name,
+            &plugin_path,
+            std::env::var_os("PATH").as_deref(),
+            &crate::command_guard::pathext_list(std::env::var_os("PATHEXT").as_deref()),
+        )
+        .ok_or_else(|| Error::Error(format!("Program not found: {cmd_name}").into()))?;
+        let mut cmd = Command::new(program);
+        cmd.creation_flags(0x08000000);
+        cmd
+    };
     #[cfg(not(target_os = "windows"))]
     let mut cmd = Command::new(&cmd_name);
 

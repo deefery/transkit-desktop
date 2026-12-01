@@ -8,6 +8,7 @@ mod backup;
 mod chatgpt;
 mod clipboard;
 mod cmd;
+mod command_guard;
 mod config;
 mod edge_tts;
 mod error;
