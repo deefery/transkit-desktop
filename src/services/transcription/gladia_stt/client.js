@@ -11,6 +11,8 @@
  * Docs: https://docs.gladia.io/chapters/live-stt/getting-started
  */
 
+import { streamFetch } from '../../../utils/stream_fetch';
+
 const GLADIA_API_URL = 'https://api.gladia.io';
 
 const MAX_RECONNECT = 3;
@@ -138,7 +140,7 @@ export class GladiaClient {
         console.log('[Gladia] Init session — endpointing:', resolvedEndpointing, 's | max_duration:', body.maximum_duration_without_endpointing, 's | speech_threshold:', body.pre_processing.speech_threshold);
 
         try {
-            const response = await fetch(`${GLADIA_API_URL}/v2/live`, {
+            const response = await streamFetch(`${GLADIA_API_URL}/v2/live`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

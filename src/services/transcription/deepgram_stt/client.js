@@ -11,6 +11,7 @@
  */
 
 import { DeepgramClient as _DeepgramSDK } from '@deepgram/sdk';
+import { streamFetch } from '../../../utils/stream_fetch';
 
 const GOOGLE_TRANSLATE_URL = 'https://translation.googleapis.com/language/translate/v2';
 
@@ -378,7 +379,7 @@ export class DeepgramClient {
         const body = { q: text, target: targetLanguage, format: 'text' };
         if (sourceLanguage) body.source = sourceLanguage;
 
-        const response = await fetch(`${GOOGLE_TRANSLATE_URL}?key=${encodeURIComponent(googleApiKey)}`, {
+        const response = await streamFetch(`${GOOGLE_TRANSLATE_URL}?key=${encodeURIComponent(googleApiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),

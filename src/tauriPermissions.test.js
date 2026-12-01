@@ -62,6 +62,29 @@ describe('Tauri allowlist', () => {
         for (const op of ['removeFile', 'renameFile', 'copyFile']) assert.equal(allowlist.fs[op], undefined, op);
     });
 
+    test('pages connect only to the app, loopback, WebSockets and the OCR language host', () => {
+        const { csp, devCsp } = config.tauri.security;
+        assert.equal(devCsp, csp, 'dev and production use the same policy');
+        const connect = csp
+            .split(';')
+            .map((d) => d.trim().split(/\s+/))
+            .find(([name]) => name === 'connect-src')
+            .slice(1);
+        const allowed = new Set([
+            "'self'",
+            'ipc:',
+            'https://ipc.localhost',
+            'data:',
+            'blob:',
+            'wss:',
+            'ws:',
+            'http://127.0.0.1:*',
+            'http://localhost:*',
+            'https://pub-f6afb74f13c64cd89561b4714dca1c27.r2.dev',
+        ]);
+        for (const source of connect) assert.ok(allowed.has(source), `connect-src ${source}`);
+    });
+
     test('no window turns off WebView web security', () => {
         // Every WebView sharing a profile must use the same browser arguments, so this is all or none.
         for (const window of config.tauri.windows) assert.equal(window.additionalBrowserArgs, undefined, window.label);

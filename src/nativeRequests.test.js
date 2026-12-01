@@ -41,6 +41,34 @@ describe('provider requests use the native side', () => {
         }
     });
 
+    test('only loopback services use the WebView fetch', () => {
+        // connect-src allows the WebView to reach loopback only; everything remote goes native.
+        const allowed = new Set([
+            'src/services/ai/local_sidecar_ai/index.jsx',
+            'src/services/transcription/local_sidecar_stt/client.js',
+            'src/services/translate/local_sidecar/index.jsx',
+            'src/services/tts/local_sidecar_tts/Config.jsx',
+            'src/services/tts/local_sidecar_tts/index.jsx',
+            'src/lib/transkit-cloud.ts', // cloud-enabled builds only; off in fork builds
+            'src/utils/stream_fetch_core.js', // defines streamFetch
+        ]);
+        const offenders = [];
+        (function walk(dir) {
+            for (const name of readdirSync(join(root, dir))) {
+                const path = `${dir}/${name}`;
+                if (name === 'testing' || name === 'node_modules') continue;
+                try {
+                    walk(path);
+                    continue;
+                } catch {}
+                if (!/\.(jsx?|tsx?)$/.test(name) || /\.test\./.test(name)) continue;
+                const text = read(path);
+                if ((/window\.fetch\(/.test(text) || callsFetch(text)) && !importsTauriFetch(text) && !allowed.has(path)) offenders.push(path);
+            }
+        })('src');
+        assert.deepEqual(offenders, []);
+    });
+
     test('async transcription requests go through Tauri http', () => {
         const text = read('src/services/transcription/async_factory.js');
         assert.ok(!callsFetch(text), 'async_factory.js calls the WebView fetch');
