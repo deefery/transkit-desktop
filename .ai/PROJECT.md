@@ -76,3 +76,10 @@ Near-term areas of interest:
 - Keep secrets, API keys, account data, and local machine configuration out of Git.
 - Before a large architectural divergence, first check whether the change can be made upstream-friendly or implemented as an extension point.
 - Record deliberate deviations from upstream here or in a dedicated design note.
+
+## Maintenance baseline — 2026-12-21
+
+- `custom/main` is under Occam / demand-driven maintenance. Feature expansion beyond S1.6 is frozen (`S1.7`, `S1.8`, and Phase 4 items `X1`/`M1`/`L1` are deferred).
+- Historical worktrees and merged local branches have been consolidated back to `main` (clean upstream mirror) and `custom/main`.
+- Releases follow the 4-step traceable process in `docs/fork/optimization-roadmap.md` (§9): 1:1 version bump (`package.json` + `src-tauri/tauri.conf.json`) with annotated tag `v<version>`, clean NSIS build from that tag, archive with `BUILD-MANIFEST.txt` / `SHA256SUMS.txt`, and post-install EXE hash verification.
+- Keep confidential security notes, local handoffs, credentials, and personal paths outside this public repository.
